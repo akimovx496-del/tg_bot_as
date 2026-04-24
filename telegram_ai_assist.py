@@ -5,10 +5,11 @@ from telegram import Update
 from telegram.ext import ApplicationBuilder, CommandHandler, ContextTypes
 from telegram import ReplyKeyboardMarkup
 from telegram.ext import MessageHandler, filters
+import os
 
 
-TOKEN = "8354743143:AAHLyxS35wqgHvymL_QsbGTMFYT358dXkeg"
-WEATHER_API_KEY = "41c0f8f69f39f758eb29b365500afdaf"
+TOKEN = os.getenv("TOKEN")
+WEATHER_API_KEY = os.getenv("WEATHER_API_KEY")
 
 
 def load_notes():
