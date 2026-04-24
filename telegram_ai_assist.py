@@ -3,6 +3,9 @@ import datetime
 import requests
 from telegram import Update
 from telegram.ext import ApplicationBuilder, CommandHandler, ContextTypes
+from telegram import ReplyKeyboardMarkup
+from telegram.ext import MessageHandler, filters
+
 
 TOKEN = "8354743143:AAHLyxS35wqgHvymL_QsbGTMFYT358dXkeg"
 WEATHER_API_KEY = "41c0f8f69f39f758eb29b365500afdaf"
@@ -20,19 +23,20 @@ def save_notes(data):
         json.dump(data, f, indent=4)
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    text = (
-        "привет, Саша, чем могу помочь? \n\n"
-        "/time - время\n"
-        "/usd - курс доллара\n"
-        "/weather город - погода\n"
-        "/note текст - сохранить заметку\n"
-        "/notes -показать заметки"
+    keyboard = [
+        ["Время",  "Курс"],
+        ["Погода", "Заметки"]
+    ]
+    reply_markup = ReplyKeyboardMarkup(keyboard, resize_keyboard=True)
+
+    await update.message.reply_text(
+        "Hi, I'm your assistant",
+        reply_markup=reply_markup
     )
-    await update.message.reply_text(text)
 
 async def time(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    now = datetime.datetime,now()
-    await update.message.reply_text(now.strftime("время: %H:%M:%s"))
+    now = datetime.datetime.now()
+    await update.message.reply_text(now.strftime("время: %H:%M:%S"))
 
 async def usd(update: Update, context: ContextTypes.DEFAULT_TYPE):
         try:
@@ -40,7 +44,7 @@ async def usd(update: Update, context: ContextTypes.DEFAULT_TYPE):
             rate = r["rates"]["RUB"]
             await update.message.reply_text(f"1$ = {rate} RUB")
         except:
-            await update.message,reply_text("ошибка при получении курса")
+            await update.message.reply_text("ошибка при получении курса")
 
 async def weather(update: Update, context: ContextTypes.DEFAULT_TYPE):
         if not context.args:
@@ -78,7 +82,7 @@ async def notes(update: Update, context: ContextTypes.DEFAULT_TYPE):
         user_id = str(update.message.from_user.id)
         notes = load_notes()
 
-        user_notes = notes.get(users_id, [])
+        user_notes = notes.get(user_id, [])
 
         if not user_notes:
             await update.message.reply_text("записей нет")
@@ -86,6 +90,27 @@ async def notes(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
         text = "\n".join([f"{i+1}. {n}" for i, n in enumerate(user_notes)])
         await update.message.reply_text(text)
+
+#text filter
+async def handle_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if not update.message:
+        return
+
+    user_text = update.message.text.strip().lower()
+    print("DEBUG:", user_text)
+
+    if "время" in user_text:
+        await time(update, context)
+
+    elif "курс" in user_text:
+        await usd(update, context)
+
+    elif "погода" in user_text:
+        await update.message.reply_text("напиши: /weather город")
+
+    elif "заметки" in user_text:
+        await notes(update, context)
+
 
 # запуск говна
 app = ApplicationBuilder().token(TOKEN).build()
@@ -96,6 +121,7 @@ app.add_handler(CommandHandler("usd", usd))
 app.add_handler(CommandHandler("weather", weather))
 app.add_handler(CommandHandler("note", note))
 app.add_handler(CommandHandler("notes", notes))
+app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_text))
 
 print("наконец то нахуй работает")
 app.run_polling()
