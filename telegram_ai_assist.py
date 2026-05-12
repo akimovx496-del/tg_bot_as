@@ -135,7 +135,7 @@ def run_bot():
 # HTTP
 flask_app = Flask(__name__)
 
-@flask_app,route('/')
+@flask_app.route('/')
 def health_check():
     return "Working", 200
 
