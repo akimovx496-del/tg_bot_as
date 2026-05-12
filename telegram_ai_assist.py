@@ -1,15 +1,16 @@
 import json
 import datetime
 import requests
+import threading
+from flask import Flask, request
 from telegram import Update
 from telegram.ext import ApplicationBuilder, CommandHandler, ContextTypes
 from telegram import ReplyKeyboardMarkup
 from telegram.ext import MessageHandler, filters
-import os
 
 
-TOKEN = os.getenv("TOKEN")
-WEATHER_API_KEY = os.getenv("WEATHER_API_KEY")
+TOKEN = "8354743143:AAHLyxS35wqgHvymL_QsbGTMFYT358dXkeg"
+WEATHER_API_KEY = "41c0f8f69f39f758eb29b365500afdaf"
 
 
 def load_notes():
@@ -113,7 +114,7 @@ async def handle_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await notes(update, context)
 
 
-# запуск говна
+# запуск
 app = ApplicationBuilder().token(TOKEN).build()
 
 app.add_handler(CommandHandler("start", start))
@@ -124,5 +125,29 @@ app.add_handler(CommandHandler("note", note))
 app.add_handler(CommandHandler("notes", notes))
 app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_text))
 
-print("наконец то нахуй работает")
+print("Активен")
 app.run_polling()
+
+def run_bot():
+    print("Запущен через long polling")
+    app.run_polling()
+    
+# HTTP
+flask_app = Flask(__name__)
+
+@flask_app,route('/')
+def health_check():
+    return "Working", 200
+
+def run_http():
+    import os
+    port = int(os.environ.get("PORT", 10000))
+    flask_app.run(host="0.0.0.0", port=port)
+    
+if __name__ == "__main__":
+    # запуск в фоновом потоке
+    bot_thread = threading.Thread(target=run_bot)
+    bot_thread.daemon = True
+    bot_thread.start()
+    # HTTP -сервер (основной поток)
+    run_http()
